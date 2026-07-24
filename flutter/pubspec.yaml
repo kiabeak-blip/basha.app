@@ -1,0 +1,37 @@
+name: basha_app
+description: Server / kitchen / cashier order system for Basha — one codebase, three flavors.
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^2.5.1
+  dio: ^5.4.0
+  web_socket_channel: ^2.4.0
+  hive: ^2.2.3
+  hive_flutter: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+
+# Build per flavor, e.g.:
+#   flutter run -t lib/main_server.dart --flavor server
+#   flutter run -t lib/main_kitchen.dart --flavor kitchen
+#   flutter run -t lib/main_cashier.dart --flavor cashier
+#
+# Android: define matching productFlavors (server/kitchen/cashier) in
+# android/app/build.gradle so each flavor gets its own applicationId
+# and app icon/name — lets all three install side by side on one device
+# for testing.
+#
+# iOS: use Xcode schemes + configurations named the same way, or the
+# flutter_flavorizr package to generate them from this pubspec.
