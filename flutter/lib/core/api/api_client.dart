@@ -14,6 +14,15 @@ class ApiClient {
   final String baseUrl;
   final Dio dio;
 
+  void setToken(String token) {
+    dio.options.headers['Authorization'] = 'Bearer $token';
+  }
+
+  Future<Response> login(int branchId, String pinCode) => dio.post(
+        '/api/login',
+        data: {'branch_id': branchId, 'pin_code': pinCode},
+      );
+
   Future<Response> getMenu() => dio.get('/api/products');
 
   Future<Response> createOrder(Map<String, dynamic> payload) =>
