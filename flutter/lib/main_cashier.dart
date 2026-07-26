@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/config/flavor_config.dart';
+import 'core/widgets/auth_gate.dart';
 import 'features/cashier/screens/cashier_screen.dart';
 
 void main() {
@@ -21,7 +22,7 @@ class CashierApp extends StatelessWidget {
     return MaterialApp(
       title: 'Basha Cashier',
       theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.amber),
-      home: const CashierScreen(),
+      home: const AuthGate(authenticated: CashierScreen()),
     );
   }
 }

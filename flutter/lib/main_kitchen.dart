@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/config/flavor_config.dart';
+import 'core/widgets/auth_gate.dart';
 import 'features/kitchen/screens/kitchen_queue_screen.dart';
 
 void main() {
@@ -22,7 +23,7 @@ class KitchenApp extends StatelessWidget {
     return MaterialApp(
       title: 'Basha Kitchen',
       theme: ThemeData(useMaterial3: true, colorSchemeSeed: Colors.teal),
-      home: const KitchenQueueScreen(),
+      home: const AuthGate(authenticated: KitchenQueueScreen()),
     );
   }
 }

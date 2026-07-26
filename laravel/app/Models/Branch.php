@@ -25,4 +25,9 @@ class Branch extends Model
     {
         return $this->hasMany(Order::class);
     }
+
+    public function diningTables(): HasMany
+    {
+        return $this->hasMany(DiningTable::class);
+    }
 }

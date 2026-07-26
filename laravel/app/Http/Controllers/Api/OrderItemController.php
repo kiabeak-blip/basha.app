@@ -9,6 +9,22 @@ use Illuminate\Http\Request;
 
 class OrderItemController extends Controller
 {
+    public function index(Request $request)
+    {
+        $data = $request->validate([
+            'branch_id' => ['required', 'exists:branches,id'],
+        ]);
+
+        return OrderItem::whereHas('order', function ($query) use ($data) {
+            $query->where('branch_id', $data['branch_id'])
+                ->whereNotIn('status', ['cancelled']);
+        })
+            ->where('item_status', '!=', 'ready')
+            ->with(['product', 'order'])
+            ->oldest()
+            ->get();
+    }
+
     public function update(Request $request, OrderItem $orderItem)
     {
         $data = $request->validate([
@@ -19,7 +35,8 @@ class OrderItemController extends Controller
 
         $order = $orderItem->order;
         if ($order->items()->where('item_status', '!=', 'ready')->doesntExist()) {
-            $order->update(['status' => 'ready', 'ready_at' => now()]);
+            $finalTotal = $order->items->sum(fn ($item) => $item->final_line_total ?? $item->estimated_line_total);
+            $order->update(['status' => 'ready', 'ready_at' => now(), 'final_total' => $finalTotal]);
             event(new OrderStatusChanged($order));
         }
 

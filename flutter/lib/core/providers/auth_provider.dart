@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../config/flavor_config.dart';
 import '../models/auth_user.dart';
 import 'api_providers.dart';
 
@@ -30,9 +31,20 @@ class AuthController extends StateNotifier<AuthState> {
     try {
       final api = _ref.read(apiClientProvider);
       final response = await api.login(branchId, pinCode);
-      final token = response.data['token'] as String;
-      api.setToken(token);
-      state = AuthState(user: AuthUser.fromJson(response.data['user']));
+      final user = AuthUser.fromJson(response.data['user']);
+
+      // The API itself doesn't restrict which app a PIN can log into —
+      // this device is fixed to one role, so enforce it client-side.
+      // Admin PINs are allowed through on any flavor as an override.
+      if (user.role != FlavorConfig.expectedRole && user.role != 'admin') {
+        state = AuthState(
+          error: 'That PIN is for the ${user.role} app, not ${FlavorConfig.instance.appName}.',
+        );
+        return;
+      }
+
+      api.setToken(response.data['token'] as String);
+      state = AuthState(user: user);
     } on DioException catch (e) {
       final errors = e.response?.data?['errors'] as Map?;
       final message = errors?.values.first?.first ??

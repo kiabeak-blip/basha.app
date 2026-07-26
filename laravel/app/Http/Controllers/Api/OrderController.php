@@ -12,6 +12,20 @@ use Illuminate\Support\Facades\DB;
 
 class OrderController extends Controller
 {
+    public function index(Request $request)
+    {
+        $data = $request->validate([
+            'branch_id' => ['required', 'exists:branches,id'],
+        ]);
+
+        return Order::where('branch_id', $data['branch_id'])
+            ->where('payment_status', 'pending')
+            ->whereNotIn('status', ['cancelled'])
+            ->with('items.product')
+            ->oldest('placed_at')
+            ->get();
+    }
+
     public function store(Request $request)
     {
         $data = $request->validate([

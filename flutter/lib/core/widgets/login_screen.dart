@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../core/providers/auth_provider.dart';
+import '../config/flavor_config.dart';
+import '../providers/auth_provider.dart';
 
+/// Shared PIN login screen — every flavor shows the same form,
+/// just under its own app name (set once via FlavorConfig in main_*.dart).
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
@@ -33,7 +36,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('Basha Server', style: Theme.of(context).textTheme.headlineSmall),
+                Text(FlavorConfig.instance.appName, style: Theme.of(context).textTheme.headlineSmall),
                 const SizedBox(height: 24),
                 TextField(
                   controller: _branchController,

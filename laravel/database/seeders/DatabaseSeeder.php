@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use App\Models\Branch;
 use App\Models\Category;
+use App\Models\DiningTable;
 use App\Models\Product;
 use App\Models\ProductPrice;
 use App\Models\QualityGrade;
@@ -41,6 +42,10 @@ class DatabaseSeeder extends Seeder
                 'branch_id' => $branch->id,
                 'password' => Hash::make('password'),
             ]);
+        }
+
+        foreach (['Table 1', 'Table 2', 'Table 3', 'Table 4', 'Patio 1'] as $name) {
+            DiningTable::create(['branch_id' => $branch->id, 'name' => $name, 'is_active' => true]);
         }
 
         $beef = Category::create(['name' => 'Beef', 'slug' => 'beef']);

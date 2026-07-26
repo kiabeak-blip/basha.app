@@ -25,8 +25,17 @@ class ApiClient {
 
   Future<Response> getMenu() => dio.get('/api/products');
 
+  Future<Response> getTables(int branchId) =>
+      dio.get('/api/tables', queryParameters: {'branch_id': branchId});
+
+  Future<Response> getKitchenQueue(int branchId) =>
+      dio.get('/api/order-items', queryParameters: {'branch_id': branchId});
+
   Future<Response> createOrder(Map<String, dynamic> payload) =>
       dio.post('/api/orders', data: payload);
+
+  Future<Response> getUnpaidOrders(int branchId) =>
+      dio.get('/api/orders', queryParameters: {'branch_id': branchId});
 
   Future<Response> updateOrderItemStatus(int itemId, String status) =>
       dio.patch('/api/order-items/$itemId', data: {'item_status': status});

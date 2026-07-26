@@ -1,10 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../core/models/dining_table.dart';
 import '../../../core/models/product.dart';
 import '../../../core/providers/api_providers.dart';
 import '../../../core/providers/auth_provider.dart';
 import '../providers/cart_provider.dart';
 import '../providers/menu_provider.dart';
+import '../providers/tables_provider.dart';
+
+const _customTableValue = '__custom__';
 
 /// Single-column, thumb-reachable order entry.
 /// Cart + submit live in a bottom sheet so a server holding the
@@ -19,11 +23,12 @@ class NewOrderScreen extends ConsumerStatefulWidget {
 class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
   String? _selectedCategory;
   bool _submitting = false;
-  final _tableController = TextEditingController(text: 'Walk-in');
+  String? _selectedTable;
+  final _customTableController = TextEditingController(text: 'Walk-in');
 
   @override
   void dispose() {
-    _tableController.dispose();
+    _customTableController.dispose();
     super.dispose();
   }
 
@@ -31,81 +36,71 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
   Widget build(BuildContext context) {
     final menu = ref.watch(menuProvider);
     final cart = ref.watch(cartProvider);
+    final tables = ref.watch(tablesProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('New order'),
-        actions: [
+      appBar: AppBar(title: const Text('New order')),
+      body: Column(
+        children: [
           Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Center(
-              child: SizedBox(
-                width: 140,
-                child: TextField(
-                  controller: _tableController,
-                  textAlign: TextAlign.right,
-                  decoration: const InputDecoration(
-                    isDense: true,
-                    hintText: 'Table / customer',
-                    border: InputBorder.none,
-                  ),
-                ),
-              ),
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 4),
+            child: _buildTablePicker(tables),
+          ),
+          Expanded(
+            child: menu.when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (err, _) => Center(child: Text('Failed to load menu: $err')),
+              data: (products) {
+                final categories = products.map((p) => p.categoryName).toSet().toList();
+                final visible = _selectedCategory == null
+                    ? products
+                    : products.where((p) => p.categoryName == _selectedCategory).toList();
+
+                return Column(
+                  children: [
+                    SizedBox(
+                      height: 44,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        children: categories
+                            .map((c) => Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: ChoiceChip(
+                                    label: Text(c),
+                                    selected: _selectedCategory == c,
+                                    onSelected: (selected) =>
+                                        setState(() => _selectedCategory = selected ? c : null),
+                                  ),
+                                ))
+                            .toList(),
+                      ),
+                    ),
+                    Expanded(
+                      child: ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 96),
+                        itemCount: visible.length,
+                        itemBuilder: (context, index) {
+                          final product = visible[index];
+                          final fromPrice = product.prices.isEmpty
+                              ? null
+                              : product.prices.map((p) => p.price).reduce((a, b) => a < b ? a : b);
+                          return ListTile(
+                            title: Text(product.name),
+                            subtitle: Text('${product.unitType}'
+                                '${fromPrice != null ? ' · from ${fromPrice.toStringAsFixed(0)} birr' : ''}'),
+                            trailing: const Icon(Icons.add_circle_outline),
+                            onTap: () => _openAddToCartSheet(product),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ],
-      ),
-      body: menu.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Failed to load menu: $err')),
-        data: (products) {
-          final categories = products.map((p) => p.categoryName).toSet().toList();
-          final visible = _selectedCategory == null
-              ? products
-              : products.where((p) => p.categoryName == _selectedCategory).toList();
-
-          return Column(
-            children: [
-              SizedBox(
-                height: 44,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  children: categories
-                      .map((c) => Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(c),
-                              selected: _selectedCategory == c,
-                              onSelected: (selected) =>
-                                  setState(() => _selectedCategory = selected ? c : null),
-                            ),
-                          ))
-                      .toList(),
-                ),
-              ),
-              Expanded(
-                child: ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 96),
-                  itemCount: visible.length,
-                  itemBuilder: (context, index) {
-                    final product = visible[index];
-                    final fromPrice = product.prices.isEmpty
-                        ? null
-                        : product.prices.map((p) => p.price).reduce((a, b) => a < b ? a : b);
-                    return ListTile(
-                      title: Text(product.name),
-                      subtitle: Text('${product.unitType}'
-                          '${fromPrice != null ? ' · from ${fromPrice.toStringAsFixed(0)} birr' : ''}'),
-                      trailing: const Icon(Icons.add_circle_outline),
-                      onTap: () => _openAddToCartSheet(product),
-                    );
-                  },
-                ),
-              ),
-            ],
-          );
-        },
       ),
       bottomSheet: Container(
         padding: const EdgeInsets.all(16),
@@ -229,9 +224,13 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
     try {
       final api = ref.read(apiClientProvider);
       final cartNotifier = ref.read(cartProvider.notifier);
+      final tableOrCustomer = _selectedTable == _customTableValue || _selectedTable == null
+          ? _customTableController.text.trim()
+          : _selectedTable;
+
       final response = await api.createOrder({
         'branch_id': branchId,
-        'table_or_customer': _tableController.text.trim(),
+        'table_or_customer': tableOrCustomer,
         'items': ref.read(cartProvider).map((item) => item.toPayload()).toList(),
       });
       cartNotifier.clear();
@@ -249,5 +248,41 @@ class _NewOrderScreenState extends ConsumerState<NewOrderScreen> {
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
+  }
+
+  Widget _buildTablePicker(AsyncValue<List<DiningTable>> tables) {
+    return tables.when(
+      loading: () => const LinearProgressIndicator(minHeight: 2),
+      error: (err, _) => Text(
+        'Could not load tables — using custom entry.',
+        style: TextStyle(color: Theme.of(context).colorScheme.error, fontSize: 12),
+      ),
+      data: (list) {
+        _selectedTable ??= list.isNotEmpty ? list.first.name : _customTableValue;
+
+        return Row(
+          children: [
+            const Text('Table: '),
+            DropdownButton<String>(
+              value: _selectedTable,
+              items: [
+                ...list.map((t) => DropdownMenuItem(value: t.name, child: Text(t.name))),
+                const DropdownMenuItem(value: _customTableValue, child: Text('Take-away / Custom')),
+              ],
+              onChanged: (value) => setState(() => _selectedTable = value),
+            ),
+            if (_selectedTable == _customTableValue) ...[
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextField(
+                  controller: _customTableController,
+                  decoration: const InputDecoration(isDense: true, hintText: 'Customer name'),
+                ),
+              ),
+            ],
+          ],
+        );
+      },
+    );
   }
 }

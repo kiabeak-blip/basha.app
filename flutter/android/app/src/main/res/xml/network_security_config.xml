@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android blocks plain HTTP by default. The Laravel dev server isn't running
+  HTTPS, so this narrowly allows cleartext traffic to the dev machine's LAN
+  IP (see AppConfig.apiBaseUrl) instead of disabling the protection app-wide.
+  Update the domain below if the dev machine's IP changes.
+-->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">10.254.1.26</domain>
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>
